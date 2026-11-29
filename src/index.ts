@@ -3,7 +3,9 @@ import {setTimeout} from 'node:timers/promises';
 import {Client} from "pg";
 
 
-type vacancy = { title: string, vacancy_id: string, link: string }
+type vacancyHTML = { title: string, vacancy_id: string, link: string }
+
+type vacancy = { url: string, title: string, vacancy_id: string }
 
 const baseUrl = 'https://www.rabota.md'
 
@@ -34,9 +36,9 @@ async function getVacancy() {
     const data = await getVacancyFetch(1);
     let vacancyList = [];
 
-    const getVacancies = (data): vacancy[] => {
+    const getVacancies = (data): vacancyHTML[] => {
         const $ = cheerio.load(data);
-        let vacancyhtml: vacancy[] = [];
+        let vacancyhtml: vacancyHTML[] = [];
         $('.vacancyRow').map((index, el) => {
             const link = $(el).find('a[title]')
             vacancyhtml.push({
@@ -74,6 +76,30 @@ async function getVacancy() {
 
 }
 
+const postVacancyTg = async (vacancyList: vacancy[]) => {
+    const fetchVacancyTg = async (vacancy: vacancy) => {
+        const response = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                chat_id: process.env.TELEGRAM_CHAT_ID,
+                text: `You have new vacancy: \n${vacancy.title}\n${vacancy.url}`
+            })
+        })
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+            throw new Error(`error ${data.description} from telegram sendMessage with status ${data.error_code}`);
+        }
+        await client.query('UPDATE jobs SET sent_at = NOW() where vacancy_id = $1', [vacancy.vacancy_id])
+    }
+    for (const vacancy of vacancyList) {
+        await fetchVacancyTg(vacancy)
+        await setTimeout(1300)
+    }
+}
+
 const main = async () => {
     await client.connect()
     const vacancies = await getVacancy()
@@ -81,8 +107,10 @@ const main = async () => {
         await client.query('INSERT INTO jobs (vacancy_id, url, title) VALUES ($1, $2, $3) ON CONFLICT (vacancy_id) DO UPDATE SET last_seen_at = NOW(), title = EXCLUDED.title, url = EXCLUDED.url',
             [vacancy.vacancy_id, vacancy.link, vacancy.title]);
     }
-    // const rows = await client.query('SELECT url, title FROM jobs WHERE sent_at IS NULL')
-    // console.log(rows.rowCount);
+    const rows = await client.query('SELECT url, title, vacancy_id FROM jobs WHERE sent_at IS NULL')
+    if (rows.rows.length > 0) {
+        await postVacancyTg(rows.rows)
+    }
 }
 
 main().catch((err) => {
