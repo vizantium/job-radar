@@ -16,6 +16,13 @@ export const saveVacancies = async (vacancies: VacancyHTML[]) => {
     }
 }
 
+export const isDbEmpty = async () => {
+    const rows = await client.query('SELECT 1 as row FROM jobs LIMIT 1')
+    if (rows.rows.length === 0) {
+        return true
+    }
+}
+
 export const markAllAsSent = async () => {
     await client.query('UPDATE jobs SET sent_at = NOW() WHERE sent_at IS NULL')
 }

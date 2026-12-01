@@ -1,15 +1,19 @@
-import {client, getUnsentVacancies, saveVacancies} from "./db.ts";
+import {client, getUnsentVacancies, isDbEmpty, markAllAsSent, saveVacancies} from "./db.ts";
 import {getVacancy} from "./scraper.ts";
 import {postVacancyTg} from "./telegram.ts";
 
 const main = async () => {
     await client.connect()
     const vacancies = await getVacancy()
+    const emptyDb = await isDbEmpty()
     await saveVacancies(vacancies)
-
-    const rows = await getUnsentVacancies()
-    if (rows.length > 0) {
-        await postVacancyTg(rows)
+    if (emptyDb) {
+        await markAllAsSent()
+    } else {
+        const rows = await getUnsentVacancies()
+        if (rows.length > 0) {
+            await postVacancyTg(rows)
+        }
     }
 }
 
