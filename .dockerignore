@@ -1,0 +1,10 @@
+.env
+.idea
+node_modules
+db
+Dockerfile
+.env*
+docker-compose.yml
+*.log
+tsconfig.json
+.git
