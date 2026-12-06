@@ -20,7 +20,7 @@ export const isDbEmpty = async () => {
     const rows = await client.query('SELECT 1 as row FROM jobs LIMIT 1')
     if (rows.rows.length === 0) {
         return true
-    }
+    } else return false
 }
 
 export const markAllAsSent = async () => {
