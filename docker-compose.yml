@@ -20,7 +20,7 @@ services:
       - db_job:/var/lib/postgresql/data
       - ./db:/docker-entrypoint-initdb.d
     ports:
-      - 5432:5432
+      - "127.0.0.1:5432:5432"
   bot:
     build: ./
     env_file:
@@ -34,6 +34,6 @@ services:
     image: adminer
     restart: always
     ports:
-      - 9000:8080
+      - "127.0.0.1:9000:8080"
 volumes:
   db_job:
