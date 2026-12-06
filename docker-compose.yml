@@ -6,7 +6,12 @@ services:
     container_name: postgres_container
     restart: unless-stopped
     shm_size: 128mb
-
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      retries: 5
+      start_period: 30s
+      timeout: 10s
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -16,6 +21,15 @@ services:
       - ./db:/docker-entrypoint-initdb.d
     ports:
       - 5432:5432
+  bot:
+    build: ./
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
   adminer:
     image: adminer
     restart: always

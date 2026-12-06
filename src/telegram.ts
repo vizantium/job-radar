@@ -20,8 +20,9 @@ export const postVacancyTg = async (vacancyList: Vacancy[]) => {
         }
         await markAsSent(vacancy.vacancy_id)
     }
-    for (const vacancy of vacancyList) {
+    for (const [index, vacancy] of vacancyList.entries()) {
         await fetchVacancyTg(vacancy)
+        console.log(`${index + 1}/${vacancyList.length} vacancy ${vacancy.title} with id ${vacancy.vacancy_id} was sent`)
         await setTimeout(1300)
     }
 }
