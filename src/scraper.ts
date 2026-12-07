@@ -24,6 +24,10 @@ const getVacancyFetch = async (page: Page, pageNumber: number) => {
     if (!result.ok) {
         throw new Error(`error on ${pageNumber} page with status ${result.status}: ${result.text.slice(0, 200)}`);
     }
+    console.log(pageNumber, result.status, result.text.length, result.text.slice(0, 300));
+    if (!result.text) {
+        throw new Error(`empty response on ${pageNumber} page, status ${result.status}`);
+    }
     const data = JSON.parse(result.text);
     if (!data.success) {
         throw new Error(`error on ${pageNumber} page with status ${result.status} and success:false`);
@@ -75,7 +79,7 @@ export async function getVacancy() {
     try {
         const page = await browser.newPage();
         await page.goto(CATEGORY_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
-
+        console.log('landed on:', page.url(), await page.title());
         const data = await getVacancyFetch(page, 1);
         const vacancyList: VacancyHTML[] = [...getVacancies(data.content)];
 
