@@ -79,8 +79,17 @@ export async function getVacancy() {
     try {
         const page = await browser.newPage();
         await page.goto(CATEGORY_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
-        await page.locator('.vacancyRow, .vacancyCardItem').first().waitFor({ timeout: 30000 });
-        console.log('landed on:', page.url(), await page.title());        const data = await getVacancyFetch(page, 1);
+        try {
+            await page.locator('.vacancyRow, .vacancyCardItem').first().waitFor({ timeout: 30000 });
+        } catch (e) {
+            console.log('url:', page.url());
+            console.log('title:', await page.title());
+            console.log('body:', (await page.locator('body').innerText()).slice(0, 500));
+            await page.screenshot({ path: '/tmp/debug.png', fullPage: true });
+            throw e;
+        }
+        console.log('landed on:', page.url(), await page.title());
+        const data = await getVacancyFetch(page, 1);
         const vacancyList: VacancyHTML[] = [...getVacancies(data.content)];
 
         const countIterations = Math.ceil(data.vacanciesCount / 100);
