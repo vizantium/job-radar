@@ -18,8 +18,8 @@ const getVacancyFetch = async (page: Page, pageNumber: number) => {
             headers,
             signal: AbortSignal.timeout(30000),
         });
-        return { ok: res.ok, status: res.status, text: await res.text() };
-    }, `${CATEGORY_URL}/${pageNumber}`);
+        return { ok: res.ok, status: res.status, waf: res.headers.get('x-amzn-waf-action'), text: await res.text() };
+        }, `${CATEGORY_URL}/${pageNumber}`);
 
     if (!result.ok) {
         throw new Error(`error on ${pageNumber} page with status ${result.status}: ${result.text.slice(0, 200)}`);
@@ -79,8 +79,8 @@ export async function getVacancy() {
     try {
         const page = await browser.newPage();
         await page.goto(CATEGORY_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
-        console.log('landed on:', page.url(), await page.title());
-        const data = await getVacancyFetch(page, 1);
+        await page.locator('.vacancyRow, .vacancyCardItem').first().waitFor({ timeout: 30000 });
+        console.log('landed on:', page.url(), await page.title());        const data = await getVacancyFetch(page, 1);
         const vacancyList: VacancyHTML[] = [...getVacancies(data.content)];
 
         const countIterations = Math.ceil(data.vacanciesCount / 100);
