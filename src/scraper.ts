@@ -7,11 +7,25 @@ import { ProxyAgent, fetch } from 'undici'
 const dispatcher = new ProxyAgent(process.env.PROXY_URL!)
 
 const getVacancyFetch = async (page: string | number) => {
-    const response = await fetch(`https://www.rabota.md/ru/vacancies/category/it/${page}`, {
-        dispatcher,
-        method: "POST",
-        signal: AbortSignal.timeout(30000),
-    })
+    let response
+    for (let i = 0; i < 5; i++) {
+        if (i > 0) await setTimeout(1000)
+        try {
+            response = await fetch(`https://www.rabota.md/ru/vacancies/category/it/${page}`, {
+                dispatcher,
+                method: "POST",
+                signal: AbortSignal.timeout(30000),
+            })
+            if (response.status !== 403 && response.status !== 202) {
+                break
+            }
+        } catch (error) {
+            console.error(error)
+        }
+    }
+    if (!response) {
+        throw new Error(`no response for page ${page} after 5 attempts`);
+    }
     const waf = response.headers.get('x-amzn-waf-action')
     if (waf) {
         throw new Error(`WAF action ${waf} on ${page} page with status ${response.status}`);
