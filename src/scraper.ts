@@ -2,16 +2,31 @@ import * as cheerio from 'cheerio';
 import {setTimeout} from "node:timers/promises";
 import type {VacancyHTML} from "./types.ts";
 import {baseUrl} from "./config.ts";
+import { ProxyAgent, fetch } from 'undici'
+
+const dispatcher = new ProxyAgent(process.env.PROXY_URL!)
 
 const getVacancyFetch = async (page: string | number) => {
     const response = await fetch(`https://www.rabota.md/ru/vacancies/category/it/${page}`, {
+        dispatcher,
         method: "POST",
-        signal: AbortSignal.timeout(30000)
+        signal: AbortSignal.timeout(30000),
     })
+    const waf = response.headers.get('x-amzn-waf-action')
+    if (waf) {
+        throw new Error(`WAF action ${waf} on ${page} page with status ${response.status}`);
+    }
     if (!response.ok) {
         throw new Error(`error on ${page} page with status ${response.status}`);
     }
-    const data = await response.json();
+    if (response.status !== 200) {
+        throw new Error(`response status ${response.status} on ${page} page`);
+    }
+    const text = await response.text();
+    if (!text) {
+        throw new Error(`error on ${page}, body dont has Json`);
+    }
+    const data = JSON.parse(text)
     if (!data.success) {
         throw new Error(`error on ${page} page with status ${response.status} and success:false`);
     }
