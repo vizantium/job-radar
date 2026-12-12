@@ -3,6 +3,7 @@ import {setTimeout} from "node:timers/promises";
 import type {VacancyHTML} from "./types.ts";
 import {baseUrl} from "./config.ts";
 import { ProxyAgent, fetch } from 'undici'
+import {logger} from "./logger.ts";
 
 const dispatcher = new ProxyAgent(process.env.PROXY_URL!)
 
@@ -20,7 +21,7 @@ const getVacancyFetch = async (page: string | number) => {
                 break
             }
         } catch (error) {
-            console.error(error)
+            logger.error(error)
         }
     }
     if (!response) {
@@ -60,7 +61,7 @@ export async function getVacancy() {
             const rawVacancy_id = $(el).attr('id')
             const rawLink = link.attr('href')
             if (!rawTitle || !rawVacancy_id || !rawLink) {
-                console.warn(`vacancy ${rawTitle || rawVacancy_id || rawLink} skipped: missing title, id or link`)
+                logger.warn(`vacancy ${rawTitle || rawVacancy_id || rawLink} skipped: missing title, id or link`)
                 return;
             }
             vacancyhtml.push({
@@ -97,10 +98,10 @@ export async function getVacancy() {
     }
 
     if (vacancyList.length !== new Set(vacancyList.map((v) => v.link)).size) {
-        console.warn('vacancy list has duplicates')
+        logger.warn('vacancy list has duplicates')
     }
     if (vacancyList.length < data.vacanciesCount * 0.7) {
-        console.warn(`vacancy length less than 70%, was collect ${vacancyList.length} vacancies from ${data.vacanciesCount}`)
+        logger.warn(`vacancy length less than 70%, was collect ${vacancyList.length} vacancies from ${data.vacanciesCount}`)
     }
     return vacancyList;
 }

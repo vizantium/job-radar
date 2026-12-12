@@ -1,6 +1,7 @@
 import {setTimeout} from "node:timers/promises";
 import type {Vacancy} from "./types.ts";
 import {markAsSent} from "./db.ts";
+import {logger} from "./logger.ts";
 
 export const postVacancyTg = async (vacancyList: Vacancy[]) => {
     const fetchVacancyTg = async (vacancy: Vacancy) => {
@@ -22,7 +23,7 @@ export const postVacancyTg = async (vacancyList: Vacancy[]) => {
     }
     for (const [index, vacancy] of vacancyList.entries()) {
         await fetchVacancyTg(vacancy)
-        console.log(`${index + 1}/${vacancyList.length} vacancy ${vacancy.title} with id ${vacancy.vacancy_id} was sent`)
+        logger.info(`${index + 1}/${vacancyList.length} vacancy ${vacancy.title} with id ${vacancy.vacancy_id} was sent`)
         await setTimeout(1300)
     }
 }
