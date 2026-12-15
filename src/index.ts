@@ -1,7 +1,7 @@
 import {client, getUnsentVacancies, isDbEmpty, markAllAsSent, saveVacancies} from "./db.ts";
 import {getVacancy} from "./scraper.ts";
 import {postVacancyTg} from "./telegram.ts";
-import {logger} from "./logger.ts";
+import {describeError, logger} from "./logger.ts";
 
 const main = async () => {
     await client.connect()
@@ -22,7 +22,9 @@ const main = async () => {
 }
 
 main().catch((err) => {
-    logger.error(err)
+    const message = err instanceof Error ? err.message : err.toString()
+    const root = describeError(err)
+    logger.error(message === root ? message : `${message} <- ${root}`)
     process.exitCode = 1
 }).finally(async () => {
         await client.end()
