@@ -3,13 +3,16 @@ import {setTimeout} from "node:timers/promises";
 import type {VacancyHTML} from "./types.ts";
 import {baseUrl} from "./config.ts";
 import { ProxyAgent, fetch } from 'undici'
-import {logger} from "./logger.ts";
+import {describeError, logger} from "./logger.ts";
 
 const dispatcher = new ProxyAgent(process.env.PROXY_URL!)
 
+const MAX_ATTEMPTS = 5
+
 const getVacancyFetch = async (page: string | number) => {
     let response
-    for (let i = 0; i < 5; i++) {
+    let lastError: unknown
+    for (let i = 0; i < MAX_ATTEMPTS; i++) {
         if (i > 0) await setTimeout(1000)
         try {
             response = await fetch(`https://www.rabota.md/ru/vacancies/category/it/${page}`, {
@@ -21,11 +24,12 @@ const getVacancyFetch = async (page: string | number) => {
                 break
             }
         } catch (error) {
-            logger.error(error)
+            i == 4 && (lastError = error)
+            logger.warn(`page: ${page}, attempt: ${i + 1}, ${describeError(error)}`)
         }
     }
     if (!response) {
-        throw new Error(`no response for page ${page} after 5 attempts`);
+        throw new Error(`no response for page ${page} after 5 attempts`, { cause: lastError });
     }
     const waf = response.headers.get('x-amzn-waf-action')
     if (waf) {
