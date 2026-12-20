@@ -12,6 +12,8 @@ const MAX_ATTEMPTS = 5
 const getVacancyFetch = async (page: string | number) => {
     let response
     let lastError: unknown
+    let text
+
     for (let i = 0; i < MAX_ATTEMPTS; i++) {
         if (i > 0) await setTimeout(1000)
         try {
@@ -20,15 +22,16 @@ const getVacancyFetch = async (page: string | number) => {
                 method: "POST",
                 signal: AbortSignal.timeout(30000),
             })
+            text = await response.text()
             if (response.status !== 403 && response.status !== 202) {
                 break
             }
         } catch (error) {
-            i == 4 && (lastError = error)
+            lastError = error
             logger.warn(`page: ${page}, attempt: ${i + 1}, ${describeError(error)}`)
         }
     }
-    if (!response) {
+    if (!text || !response) {
         throw new Error(`no response for page ${page} after 5 attempts`, { cause: lastError });
     }
     const waf = response.headers.get('x-amzn-waf-action')
@@ -41,7 +44,6 @@ const getVacancyFetch = async (page: string | number) => {
     if (response.status !== 200) {
         throw new Error(`response status ${response.status} on ${page} page`);
     }
-    const text = await response.text();
     if (!text) {
         throw new Error(`error on ${page}, body dont has Json`);
     }
