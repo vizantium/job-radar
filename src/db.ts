@@ -1,5 +1,5 @@
 import {Client} from "pg";
-import type {Vacancy, VacancyHTML} from "./types.ts";
+import type {Subscriber, Vacancy, VacancyHTML} from "./types.ts";
 
 export const client = new Client({
     user: process.env.POSTGRES_USER,
@@ -16,20 +16,16 @@ export const saveVacancies = async (vacancies: VacancyHTML[]) => {
     }
 }
 
-export const isDbEmpty = async () => {
-    const rows = await client.query('SELECT 1 as row FROM jobs LIMIT 1')
-    return rows.rows.length === 0;
+export const getAllActiveUsers = async (): Promise<Subscriber[]> => {
+    const rows = await client.query('SELECT * FROM subscribers WHERE active IS TRUE')
+    return rows.rows
 }
 
-export const markAllAsSent = async () => {
-    await client.query('UPDATE jobs SET sent_at = NOW() WHERE sent_at IS NULL')
+export const markAsSent = async (vacancy_id: string, chat_id: string) => {
+    await client.query('INSERT INTO deliveries (chat_id, vacancy_id) VALUES ($1, $2)', [chat_id, vacancy_id])
 }
 
-export const markAsSent = async (vacancy_id: string) => {
-    await client.query('UPDATE jobs SET sent_at = NOW() where vacancy_id = $1', [vacancy_id])
-}
-
-export const getUnsentVacancies = async (): Promise<Vacancy[]> => {
-    const rows = await client.query('SELECT url, title, vacancy_id FROM jobs WHERE sent_at IS NULL')
+export const getUnsentVacancies = async (user: Subscriber): Promise<Vacancy[]> => {
+    const rows = await client.query('SELECT url, title, vacancy_id, first_seen_at FROM jobs WHERE vacancy_id NOT IN (SELECT vacancy_id FROM deliveries WHERE chat_id = $1) AND first_seen_at > $2', [user.chat_id, user.subscribed_at])
     return rows.rows
 }

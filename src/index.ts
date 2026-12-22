@@ -1,4 +1,4 @@
-import {client, getUnsentVacancies, isDbEmpty, markAllAsSent, saveVacancies} from "./db.ts";
+import {client, getAllActiveUsers, getUnsentVacancies, saveVacancies} from "./db.ts";
 import {getVacancy} from "./scraper.ts";
 import {postVacancyTg} from "./telegram.ts";
 import {describeError, logger} from "./logger.ts";
@@ -7,18 +7,16 @@ const main = async () => {
     await client.connect()
     const vacancies = await getVacancy()
     logger.info(`${vacancies.length} vacancies was scrapped`)
-    const emptyDb = await isDbEmpty()
     await saveVacancies(vacancies)
-    if (emptyDb) {
-        await markAllAsSent()
-        logger.info('first start was successfully')
-    } else {
-        const rows = await getUnsentVacancies()
+    const users = await getAllActiveUsers()
+    for (const user of users) {
+        const rows = await getUnsentVacancies(user)
+        logger.info(`unsent vacancies: ${rows.length} for user: ${user.chat_id}`)
         if (rows.length > 0) {
-            await postVacancyTg(rows)
+            await postVacancyTg(rows, user.chat_id)
         }
-        logger.info(`unsent vacancies: ${rows.length}`)
     }
+
 }
 
 main().catch((err) => {
