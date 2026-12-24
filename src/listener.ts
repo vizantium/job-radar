@@ -1,8 +1,8 @@
 import {logger} from "./logger.ts";
 import {setTimeout} from "node:timers/promises";
 import type {TelegramUpdate} from "./types.ts";
-import {addNewUser, client, deleteUser} from "./db.ts";
-import {sendMessage} from "./telegram.ts";
+import {addNewUser, client, deleteUser, getLatestVacancies} from "./db.ts";
+import {postVacancyTg, sendMessage} from "./telegram.ts";
 
 const listener = async () => {
     await client.connect()
@@ -21,6 +21,8 @@ const listener = async () => {
                 if(telegramUser.message?.text == '/start') {
                     await addNewUser(telegramUser)
                     await sendMessage('you are subscribed', telegramUser.message.chat.id);
+                    const rows = await getLatestVacancies({chat_id: telegramUser.message.chat.id})
+                    await postVacancyTg(rows, String(telegramUser.message.chat.id))
                 }
                 if (telegramUser.message?.text == '/stop') {
                     await deleteUser(telegramUser)
