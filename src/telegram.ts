@@ -1,6 +1,6 @@
 import {setTimeout} from "node:timers/promises";
 import type {Vacancy} from "./types.ts";
-import {markAsSent} from "./db.ts";
+import {deleteUser, markAsSent} from "./db.ts";
 import {logger} from "./logger.ts";
 
 export const postVacancyTg = async (vacancyList: Vacancy[], chat_id: string) => {
@@ -19,6 +19,9 @@ export const postVacancyTg = async (vacancyList: Vacancy[], chat_id: string) => 
 
             const data = await response.json();
             if (!response.ok || !data.ok) {
+                if (data.error_code === 403) {
+                    await deleteUser(chat_id)
+                }
                 throw new Error(`error ${data.description} from telegram sendMessage with status ${data.error_code}`);
             }
             await markAsSent(vacancy.vacancy_id, chat_id)

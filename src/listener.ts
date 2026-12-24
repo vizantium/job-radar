@@ -18,16 +18,20 @@ const listener = async () => {
                 throw new Error("Unable to get updates from telegram.");
             }
             for (const telegramUser of data.result) {
-                if(telegramUser.message?.text == '/start') {
-                    await addNewUser(telegramUser)
-                    await sendMessage('you are subscribed', telegramUser.message.chat.id);
-                    const rows = await getLatestVacancies({chat_id: telegramUser.message.chat.id})
-                    await postVacancyTg(rows, String(telegramUser.message.chat.id))
-                }
-                if (telegramUser.message?.text == '/stop') {
-                    await deleteUser(telegramUser)
-                    await sendMessage('you are unsubscribed', telegramUser.message.chat.id);
+                try {
+                    if(telegramUser.message?.text == '/start') {
+                        await addNewUser(telegramUser)
+                        await sendMessage('you are subscribed', telegramUser.message.chat.id);
+                        const rows = await getLatestVacancies({chat_id: telegramUser.message.chat.id})
+                        await postVacancyTg(rows, String(telegramUser.message.chat.id))
+                    }
+                    if (telegramUser.message?.text == '/stop') {
+                        await deleteUser(String(telegramUser.message.chat.id))
+                        await sendMessage('you are unsubscribed', telegramUser.message.chat.id);
 
+                    }
+                } catch (error) {
+                    logger.error(error);
                 }
             }
             lastUpdateId = data.result.at(-1)?.update_id ?? lastUpdateId

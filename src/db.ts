@@ -39,6 +39,6 @@ export const addNewUser = async (user: TelegramUser): Promise<void> => {
     await client.query('INSERT INTO subscribers (chat_id, username, first_name) VALUES ($1, $2, $3) ON CONFLICT (chat_id) DO UPDATE SET active = true, subscribed_at = now()', [user.message.chat.id, user.message.chat?.username, user.message.chat.first_name])
 }
 
-export const deleteUser = async (user: TelegramUser): Promise<void> => {
-    await client.query('UPDATE subscribers SET active = false, unsubscribed_at = now() WHERE chat_id = $1', [user.message.chat.id])
+export const deleteUser = async (chatId: string): Promise<void> => {
+    await client.query('UPDATE subscribers SET active = false, unsubscribed_at = now() WHERE chat_id = $1', [chatId])
 }
