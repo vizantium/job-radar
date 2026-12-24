@@ -1,5 +1,5 @@
 import {Client} from "pg";
-import type {Subscriber, Vacancy, VacancyHTML} from "./types.ts";
+import type {Subscriber, TelegramUser, Vacancy, VacancyHTML} from "./types.ts";
 
 export const client = new Client({
     user: process.env.POSTGRES_USER,
@@ -28,4 +28,12 @@ export const markAsSent = async (vacancy_id: string, chat_id: string) => {
 export const getUnsentVacancies = async (user: Subscriber): Promise<Vacancy[]> => {
     const rows = await client.query('SELECT url, title, vacancy_id, first_seen_at FROM jobs WHERE vacancy_id NOT IN (SELECT vacancy_id FROM deliveries WHERE chat_id = $1) AND first_seen_at > $2', [user.chat_id, user.subscribed_at])
     return rows.rows
+}
+
+export const addNewUser = async (user: TelegramUser): Promise<void> => {
+    await client.query('INSERT INTO subscribers (chat_id, username, first_name) VALUES ($1, $2, $3) ON CONFLICT (chat_id) DO UPDATE SET active = true, subscribed_at = now()', [user.message.chat.id, user.message.chat?.username, user.message.chat.first_name])
+}
+
+export const deleteUser = async (user: TelegramUser): Promise<void> => {
+    await client.query('UPDATE subscribers SET active = false, unsubscribed_at = now() WHERE chat_id = $1', [user.message.chat.id])
 }

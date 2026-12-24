@@ -1,6 +1,6 @@
 import {setTimeout} from "node:timers/promises";
 import type {Vacancy} from "./types.ts";
-import {getAllActiveUsers, markAsSent} from "./db.ts";
+import {markAsSent} from "./db.ts";
 import {logger} from "./logger.ts";
 
 export const postVacancyTg = async (vacancyList: Vacancy[], chat_id: string) => {
@@ -31,5 +31,23 @@ export const postVacancyTg = async (vacancyList: Vacancy[], chat_id: string) => 
     for (const [index, vacancy] of vacancyList.entries()) {
         await fetchVacancyTg(vacancy, index)
         await setTimeout(1300)
+    }
+}
+
+export const sendMessage = async (message: string, chat_id: string | number) => {
+    const response = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            chat_id: chat_id,
+            text: message
+        })
+    })
+
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+        throw new Error(`error ${data.description} from telegram sendMessage with status ${data.error_code}`);
     }
 }
