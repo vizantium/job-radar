@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "node --env-file=.env src/index.ts"
+    "dev": "node --env-file=.env src/index.ts",
+    "devListener": "node --env-file=.env src/listener.ts"
   },
   "keywords": [],
   "author": "",
