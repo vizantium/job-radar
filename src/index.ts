@@ -16,7 +16,9 @@ const main = async () => {
             await postVacancyTg(rows, user.chat_id)
         }
     }
-
+    if (process.env.HEALTHCHECK_URL) {
+        await fetch(process.env.HEALTHCHECK_URL)
+    }
 }
 
 main().catch((err) => {
